@@ -1,11 +1,16 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import TypewriterText from './Animations/TypewriterText'
+import ProjectCard from './ProjectCard'
+import ProjectShowcase from './ProjectShowcase'
 
+// Opsional per proyek — tombol/baris hanya muncul kalau diisi:
+//   role: 'UI/UX Designer',  demo: 'https://...',  github: 'https://...'
+//   screen: '/namafile.webp'  → tangkapan layar aplikasi; tampil di layar laptop menggantikan logo
 const projects = [
   {
     id: 1,
     icon: '💰',
-    image: '/LOGOSIPDANA.jpeg', // Adjusted to correct path
+    image: '/LOGOSIPDANA.webp', // Adjusted to correct path
     number: '01',
     title: 'SipDana',
     description:
@@ -15,7 +20,7 @@ const projects = [
  {
     id: 6,
     icon: '💰',
-    image: '/PHOTOCOFF_Logo.png', // User can replace this path
+    image: '/PHOTOCOFF_Logo.webp', // User can replace this path
     number: '06',
     title: 'PHOTOCOFF',
     description:
@@ -25,7 +30,7 @@ const projects = [
   {
     id: 3,
     icon: '🧬',
-    image: '/Salurin.jpeg', // User can replace this path
+    image: '/Salurin.webp', // User can replace this path
     number: '03',
     title: 'Salur-in',
     description:
@@ -35,17 +40,17 @@ const projects = [
   {
     id: 4,
     icon: '💰',
-    image: '/logo_urunan.jpeg', // User can replace this path
+    image: '/logo_urunan.webp', // User can replace this path
     number: '04',
     title: 'Urunan.ae',
     description:
-      'aplikasi untuk split bill dengan mudah',
+      'Aplikasi untuk split bill dengan mudah',
     tags: ['Web App', 'Web Design', 'UX/UI', 'Desain'],
   },
   {
     id: 5,
     icon: '💰',
-    image: '/logo_DuitFam.jpeg', // User can replace this path
+    image: '/logo_DuitFam.webp', // User can replace this path
     number: '05',
     title: 'DuitFam',
     description:
@@ -54,9 +59,9 @@ const projects = [
   },
   
   {
-    id: 6,
+    id: 2,
     icon: '📈',
-    image: '/SMB.jpeg', // User can replace this path
+    image: '/SMB.webp', // User can replace this path
     number: '02',
     title: 'Smanda Belajar',
     description:
@@ -67,6 +72,8 @@ const projects = [
 
 const Projects = () => {
   const sectionRef = useRef(null)
+  const [plain, setPlain] = useState(false) // true = tanpa 3D, pakai kartu biasa
+  const showPlain = useCallback(() => setPlain(true), [])
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -86,7 +93,7 @@ const Projects = () => {
     elements?.forEach((el) => observer.observe(el))
 
     return () => observer.disconnect()
-  }, [])
+  }, [plain])
 
   return (
     <section className="section" id="proyek" ref={sectionRef}>
@@ -102,28 +109,15 @@ const Projects = () => {
             Proyek-proyek utama yang telah saya kembangkan.
           </p>
 
-          <div className="projects__grid">
-            {projects.map((project, index) => (
-              <div
-                key={project.id}
-                className="project-card fade-in"
-                style={{ transitionDelay: `${index * 0.15}s` }}
-              >
-                <div className="project-card__image-container">
-                  {project.image ? (
-                    <img src={project.image} alt={project.title} className="project-card__img" />
-                  ) : (
-                    <div className="project-card__icon">{project.icon}</div>
-                  )}
-                </div>
-                <div className="project-card__content">
-                  <span className="project-card__category">{project.tags[0]}</span>
-                  <h3 className="project-card__title">{project.title}</h3>
-                  <p className="project-card__description">{project.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+          {plain ? (
+            <div className="projects__grid">
+              {projects.map((project, index) => (
+                <ProjectCard key={project.id} project={project} delay={`${index * 0.15}s`} />
+              ))}
+            </div>
+          ) : (
+            <ProjectShowcase projects={projects} onPlain={showPlain} />
+          )}
         </div>
       </div>
     </section>

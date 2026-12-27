@@ -1,6 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import TypewriterText from './Animations/TypewriterText'
-import CircularGallery from './CircularGallery'
+import ExperienceMorph from './ExperienceMorph'
+import MoonPhases from './MoonPhases'
+
+const CircularGallery = lazy(() => import('./CircularGallery'))
 
 const professionalExperience = [
   {
@@ -13,7 +16,7 @@ const professionalExperience = [
     role: 'Education & Documentation Coordinator',
     company: 'SMP TELKOM BANDUNG',
     period: '2026',
-    description: 'Mengedukasi siswa/i tentang penggunaan AI yang baik dan pencegahan Phising, serta mendokumentasikan kegiatan sekolah.',
+    description: 'Mengedukasi siswa/i tentang penggunaan AI yang baik dan pencegahan Phishing, serta mendokumentasikan kegiatan sekolah.',
   },
   {
     role: 'Data Entry',
@@ -23,7 +26,15 @@ const professionalExperience = [
   },
 ]
 
+// Dari yang paling awal ke yang terbaru: fase bulannya mengikuti urutan ini
 const organizationExperience = [
+  {
+    id: 4,
+    role: 'Anggota',
+    organization: 'Fortran',
+    period: '2024',
+    description: 'Anggota aktif dalam kegiatan Fortran yang bergerak dalam bidang teknologi, inovasi dan pengembangan karakter.',
+  },
   {
     id: 1,
     role: 'Anggota Divisi Pengembangan Karakter',
@@ -41,49 +52,59 @@ const organizationExperience = [
   {
     id: 3,
     role: 'Anggota Divisi Sponsor dan Penggalangan dana.',
-    organization: 'Investprenereur',
+    organization: 'Investpreneur',
     period: '2026 - Sekarang',
     description: 'Bertanggung jawab mencari pendanaan untuk kegiatan organisasi.',
     live: true,
-  },
-  {
-    id: 4,
-    role: 'Anggota',
-    organization: 'Fortran',
-    period: '2024',
-    description: 'Anggota aktif dalam kegiatan Fortran yang bergerak dalam bidang teknologi, inovasi dan pengembangan karakter.',
   },
 ]
 
 const galleryItems = [
   {
-    image: 'JahimDay.jpg',
+    image: '/JahimDay.webp',
     text: 'HIMA IF'
   },
   {
-    image: 'Pegabdian_Masyarakat.jpg',
-    text: 'Pegabdian Masyarakat'
+    image: '/Pegabdian_Masyarakat.webp',
+    text: 'Pengabdian Masyarakat'
   },
   {
-    image: 'kwu.jpg',
+    image: '/kwu.webp',
     text: 'Kewirausahaan'
   },
   {
-    image: 'Ospek.jpg',
+    image: '/Ospek.webp',
     text: 'FORTRAN 2024 (Ospek)'
   },
   {
-    image: '/Investpreneur.jpg',
+    image: '/Investpreneur.webp',
     text: 'Investpreneur'
   },
   {
-    image: '/dokumpln.jpeg',
+    image: '/dokumpln.webp',
     text: 'Kerja Praktek PLTGU'
   }
 ]
 
 const Experience = () => {
   const sectionRef = useRef(null)
+  const galleryRef = useRef(null)
+  const [showGallery, setShowGallery] = useState(false)
+
+  // Galeri baru dimuat saat pengunjung sudah hampir sampai ke sana
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShowGallery(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '800px 0px' }
+    )
+    observer.observe(galleryRef.current)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -121,28 +142,10 @@ const Experience = () => {
             Beberapa pencapaian dan peran profesional yang telah saya jalani.
           </p>
 
-          <div className="experience__list">
-            {professionalExperience.map((item, i) => (
-              <div
-                key={i}
-                className="experience__item fade-in"
-                style={{ transitionDelay: `${i * 0.12}s` }}
-              >
-                <div>
-                  <div className="experience__role">{item.role}</div>
-                  <div className="experience__company">{item.company}</div>
-                  <p className="experience__description">{item.description}</p>
-                </div>
-                <div className="experience__dot-col">
-                  <div className="experience__dot" />
-                </div>
-                <div className="experience__period">{item.period}</div>
-              </div>
-            ))}
-          </div>
+          <ExperienceMorph jobs={professionalExperience} />
         </div>
 
-        {/* Organization Experience Section (Bento Grid) */}
+        {/* Organization Experience Section (fase bulan) */}
         <div className="org-experience fade-in">
           <div className="section-label">
             <span className="section-label__dot" />
@@ -155,28 +158,7 @@ const Experience = () => {
             Keterlibatan saya dalam organisasi kampus maupun luar kampus untuk mengasah soft skill dan kolaborasi.
           </p>
 
-          <div className="bento-grid">
-            {organizationExperience.map((item, i) => (
-              <div
-                key={item.id}
-                className="bento-card fade-in"
-                style={{ transitionDelay: `${i * 0.1}s` }}
-              >
-                <div className="bento-card__header">
-                  <div className="bento-card__mono">{`0${i + 1}`}</div>
-                  <span className={`bento-card__period ${item.live ? 'bento-card__period--live' : ''}`}>
-                    {item.period}
-                  </span>
-                </div>
-
-                <div className="bento-card__body">
-                  <div className="bento-card__org">{item.organization}</div>
-                  <h3 className="bento-card__role">{item.role}</h3>
-                  <p className="bento-card__desc">{item.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+          <MoonPhases items={organizationExperience} />
         </div>
 
         {/* Gallery Section */}
@@ -191,8 +173,12 @@ const Experience = () => {
           <p className="section-subtitle">
             Kumpulan dokumentasi kegiatan organisasi dan pengalaman akademik selama masa kuliah.
           </p>
-          <div className="gallery-container">
-            <CircularGallery items={galleryItems} bend={3} textColor="#ffffff" />
+          <div className="gallery-container" ref={galleryRef}>
+            {showGallery && (
+              <Suspense fallback={null}>
+                <CircularGallery items={galleryItems} bend={3} textColor="#ffffff" />
+              </Suspense>
+            )}
           </div>
         </div>
       </div>

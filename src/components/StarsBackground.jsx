@@ -1,112 +1,58 @@
-'use client';
+import { useEffect } from 'react'
+import { motion, useMotionValue, useSpring } from 'framer-motion'
 
-import React from 'react';
-import { motion, useMotionValue, useSpring } from 'framer-motion';
+const TILE_W = 2000
+const TILE_H = 1000
 
-function generateStars(count, starColor = '#fff') {
-  const shadows = [];
-  for (let i = 0; i < count; i++) {
-    const x = Math.floor(Math.random() * 4000) - 2000;
-    const y = Math.floor(Math.random() * 4000) - 2000;
-    shadows.push(`${x}px ${y}px ${starColor}`);
-  }
-  return shadows.join(', ');
+// Bintang digambar sekali ke sebuah ubin SVG, lalu ubinnya digeser lewat CSS.
+// Geserannya dikerjakan GPU, jadi jauh lebih ringan daripada ribuan box-shadow.
+const createStarTile = (count, size) => {
+  const rects = Array.from({ length: count }, () => {
+    const x = Math.floor(Math.random() * (TILE_W - size))
+    const y = Math.floor(Math.random() * (TILE_H - size))
+    return `<rect x="${x}" y="${y}" width="${size}" height="${size}"/>`
+  }).join('')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE_W}" height="${TILE_H}" fill="#fff">${rects}</svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
 }
 
-function StarLayer({ count = 1000, size = 1, transition = { repeat: Infinity, duration: 50, ease: 'linear' }, starColor = '#fff' }) {
-  const [boxShadow, setBoxShadow] = React.useState('');
+const layers = [
+  { image: createStarTile(125, 1), duration: 25 },
+  { image: createStarTile(50, 2), duration: 50 },
+  { image: createStarTile(25, 3), duration: 75 },
+]
 
-  React.useEffect(() => {
-    setBoxShadow(generateStars(count, starColor));
-  }, [count, starColor]);
+const spring = { stiffness: 50, damping: 20 }
 
-  return (
-    <motion.div
-      data-slot="star-layer"
-      animate={{ y: [0, -2000] }}
-      transition={transition}
-      style={{
-        width: `${size}px`,
-        height: `${size}px`,
-        boxShadow: boxShadow,
-      }}
-    >
-      <div
-        style={{
-          width: `${size}px`,
-          height: `${size}px`,
-          boxShadow: boxShadow,
-        }}
-      />
-    </motion.div>
-  );
-}
+function StarsBackground({ factor = 0.05 }) {
+  const offsetX = useMotionValue(0)
+  const offsetY = useMotionValue(0)
+  const x = useSpring(offsetX, spring)
+  const y = useSpring(offsetY, spring)
 
-function StarsBackground({
-  factor = 0.05,
-  speed = 50,
-  transition = { stiffness: 50, damping: 20 },
-  starColor = '#ffffff',
-  pointerEvents = true,
-  ...props
-}) {
-  const offsetX = useMotionValue(1);
-  const offsetY = useMotionValue(1);
-
-  const springX = useSpring(offsetX, transition);
-  const springY = useSpring(offsetY, transition);
-
-  const handleMouseMove = React.useCallback(
-    (e) => {
-      const centerX = window.innerWidth / 2;
-      const centerY = window.innerHeight / 2;
-      const newOffsetX = -(e.clientX - centerX) * factor;
-      const newOffsetY = -(e.clientY - centerY) * factor;
-      offsetX.set(newOffsetX);
-      offsetY.set(newOffsetY);
-    },
-    [offsetX, offsetY, factor]
-  );
+  useEffect(() => {
+    if (!window.matchMedia('(pointer: fine)').matches) return
+    const handleMouseMove = (e) => {
+      offsetX.set(-(e.clientX - window.innerWidth / 2) * factor)
+      offsetY.set(-(e.clientY - window.innerHeight / 2) * factor)
+    }
+    window.addEventListener('mousemove', handleMouseMove, { passive: true })
+    return () => window.removeEventListener('mousemove', handleMouseMove)
+  }, [factor, offsetX, offsetY])
 
   return (
-    <div
-      data-slot="stars-background"
-      onMouseMove={handleMouseMove}
-      style={{ pointerEvents: pointerEvents ? 'auto' : 'none' }}
-      {...props}
-    >
-      <motion.div
-        style={{ x: springX, y: springY }}
-      >
-        <StarLayer
-          count={1000}
-          size={1}
-          transition={{ repeat: Infinity, duration: speed, ease: 'linear' }}
-          starColor={starColor}
-        />
-        <StarLayer
-          count={400}
-          size={2}
-          transition={{
-            repeat: Infinity,
-            duration: speed * 2,
-            ease: 'linear',
-          }}
-          starColor={starColor}
-        />
-        <StarLayer
-          count={200}
-          size={3}
-          transition={{
-            repeat: Infinity,
-            duration: speed * 3,
-            ease: 'linear',
-          }}
-          starColor={starColor}
-        />
+    <div data-slot="stars-background" aria-hidden="true">
+      <motion.div data-slot="star-parallax" style={{ x, y }}>
+        {layers.map((layer) => (
+          <div
+            key={layer.duration}
+            data-slot="star-layer"
+            style={{ backgroundImage: layer.image, animationDuration: `${layer.duration}s` }}
+          />
+        ))}
       </motion.div>
     </div>
-  );
+  )
 }
 
-export { StarLayer, StarsBackground };
+export { StarsBackground }

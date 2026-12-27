@@ -174,7 +174,7 @@ function FireworksBackground({
 
     const updateCanvasSize = () => {
       const rect = container.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       
       canvas.width = rect.width * dpr;
       canvas.height = rect.height * dpr;
@@ -203,6 +203,7 @@ function FireworksBackground({
       explosions.push(...particles);
     };
 
+    let launchTimer;
     const launchFirework = () => {
       const x = rand(maxX * 0.1, maxX * 0.9);
       const y = maxY;
@@ -224,10 +225,8 @@ function FireworksBackground({
         )
       );
       const timeout = rand(300, 800) / population;
-      setTimeout(launchFirework, timeout);
+      launchTimer = setTimeout(launchFirework, timeout);
     };
-
-    launchFirework();
 
     let animationFrameId;
     const animate = () => {
@@ -255,7 +254,26 @@ function FireworksBackground({
       animationFrameId = requestAnimationFrame(animate);
     };
 
-    animate();
+    const stop = () => {
+      clearTimeout(launchTimer);
+      cancelAnimationFrame(animationFrameId);
+    };
+
+    // Hanya berjalan saat footer terlihat dan tab sedang aktif
+    let inView = false;
+    const sync = () => {
+      stop();
+      if (inView && maxY > 0 && !document.hidden) {
+        launchFirework();
+        animate();
+      }
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(container);
+    document.addEventListener('visibilitychange', sync);
 
     const handleClick = (event) => {
       const rect = container.getBoundingClientRect();
@@ -284,7 +302,9 @@ function FireworksBackground({
     return () => {
       window.removeEventListener('resize', setCanvasSize);
       container.removeEventListener('click', handleClick);
-      cancelAnimationFrame(animationFrameId);
+      document.removeEventListener('visibilitychange', sync);
+      observer.disconnect();
+      stop();
     };
   }, [population, color, fireworkSpeed, fireworkSize, particleSpeed, particleSize]);
 

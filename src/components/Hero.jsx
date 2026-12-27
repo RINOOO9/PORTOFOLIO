@@ -1,9 +1,10 @@
 import DecryptedText from './Animations/DecryptedText'
+import HeroPlanet from './HeroPlanet'
 
 const Hero = () => {
   const handleCTAClick = (e) => {
     e.preventDefault()
-    const el = document.getElementById('pengalaman')
+    const el = document.getElementById('proyek')
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' })
     }
@@ -19,6 +20,7 @@ const Hero = () => {
 
   return (
     <section className="hero" id="beranda">
+      <HeroPlanet />
       <div className="container hero__container">
         {/* Left Side: Content */}
         <div className="hero__content">
@@ -43,7 +45,7 @@ const Hero = () => {
           </p>
 
           <div className="hero__actions">
-            <a href="#pengalaman" className="hero__cta" onClick={handleCTAClick}>
+            <a href="#proyek" className="hero__cta" onClick={handleCTAClick}>
               Recent Projects
               <svg
                 className="hero__cta-arrow"

@@ -208,9 +208,11 @@ class Media {
     bend,
     textColor,
     borderRadius = 0,
-    font
+    font,
+    textures
   }) {
     this.extra = 0;
+    this.textures = textures;
     this.geometry = geometry;
     this.gl = gl;
     this.image = image;
@@ -231,9 +233,7 @@ class Media {
     this.onResize();
   }
   createShader() {
-    const texture = new Texture(this.gl, {
-      generateMipmaps: true
-    });
+    const { texture, size } = this.loadTexture();
     this.program = new Program(this.gl, {
       depthTest: false,
       depthWrite: false,
@@ -289,20 +289,29 @@ class Media {
       uniforms: {
         tMap: { value: texture },
         uPlaneSizes: { value: [0, 0] },
-        uImageSizes: { value: [0, 0] },
+        uImageSizes: { value: size },
         uSpeed: { value: 0 },
         uTime: { value: 100 * Math.random() },
         uBorderRadius: { value: this.borderRadius }
       },
       transparent: true
     });
+  }
+  // Tiap foto tampil dua kali di galeri, jadi teksturnya dipakai bersama
+  loadTexture() {
+    const cached = this.textures.get(this.image);
+    if (cached) return cached;
+    const entry = { texture: new Texture(this.gl, { generateMipmaps: true }), size: [0, 0] };
+    this.textures.set(this.image, entry);
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.src = this.image;
     img.onload = () => {
-      texture.image = img;
-      this.program.uniforms.uImageSizes.value = [img.naturalWidth, img.naturalHeight];
+      entry.texture.image = img;
+      entry.size[0] = img.naturalWidth;
+      entry.size[1] = img.naturalHeight;
     };
+    img.src = this.image;
+    return entry;
   }
   createMesh() {
     this.plane = new Mesh(this.gl, {
@@ -405,14 +414,19 @@ class App {
     this.onResize();
     this.createGeometry();
     this.createMedias(items, bend, textColor, borderRadius, font);
-    this.update();
     this.addEventListeners();
+    // Hanya menggambar saat galerinya terlihat di layar
+    this.observer = new IntersectionObserver(([entry]) => {
+      window.cancelAnimationFrame(this.raf);
+      if (entry.isIntersecting) this.update();
+    });
+    this.observer.observe(this.container);
   }
   createRenderer() {
     this.renderer = new Renderer({
       alpha: true,
       antialias: true,
-      dpr: Math.min(window.devicePixelRatio || 1, 2)
+      dpr: Math.min(window.devicePixelRatio || 1, 1.5)
     });
     this.gl = this.renderer.gl;
     this.gl.clearColor(0, 0, 0, 0);
@@ -428,8 +442,8 @@ class App {
   }
   createGeometry() {
     this.planeGeometry = new Plane(this.gl, {
-      heightSegments: 50,
-      widthSegments: 100
+      heightSegments: 16,
+      widthSegments: 32
     });
   }
   createMedias(items, bend = 1, textColor, borderRadius, font) {
@@ -449,9 +463,11 @@ class App {
     ];
     const galleryItems = items && items.length ? items : defaultItems;
     this.mediasImages = galleryItems.concat(galleryItems);
+    const textures = new Map();
     this.medias = this.mediasImages.map((data, index) => {
       return new Media({
         geometry: this.planeGeometry,
+        textures,
         gl: this.gl,
         image: data.image,
         index,
@@ -541,6 +557,7 @@ class App {
     window.addEventListener('touchend', this.boundOnTouchUp);
   }
   destroy() {
+    this.observer.disconnect();
     window.cancelAnimationFrame(this.raf);
     window.removeEventListener('resize', this.boundOnResize);
     window.removeEventListener('mousewheel', this.boundOnWheel);

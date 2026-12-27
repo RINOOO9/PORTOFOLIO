@@ -55,10 +55,10 @@ const RotatingText = ({
         >
           {texts[index]}
         </motion.span>
-        <span style={{ visibility: 'hidden', whiteSpace: 'nowrap', display: 'inline-block' }}>
-          {texts[index]}
-        </span>
       </AnimatePresence>
+      <span style={{ visibility: 'hidden', whiteSpace: 'nowrap', display: 'inline-block' }}>
+        {texts[index]}
+      </span>
     </span>
   );
 };

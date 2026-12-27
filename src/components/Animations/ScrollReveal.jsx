@@ -43,7 +43,7 @@ const Word = ({ children, progress, range, baseOpacity, enableBlur, baseRotation
   const opacity = useTransform(progress, range, [baseOpacity, 1]);
   const blurValue = useTransform(progress, range, [enableBlur ? 15 : 0, 0]);
   const rotateValue = useTransform(progress, range, [baseRotation, 0]);
-  const filter = useTransform(blurValue, (v) => `blur(${v}px)`);
+  const filter = useTransform(blurValue, (v) => (v > 0.05 ? `blur(${v}px)` : 'none'));
 
   return (
     <span style={{ display: 'inline-block', position: 'relative', marginRight: '0.25em', marginTop: '0.1em' }}>

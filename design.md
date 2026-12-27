@@ -20,7 +20,7 @@ Semua warna didefinisikan sebagai CSS variable di `src/index.css` (`:root`). Jan
 | `--accent-primary` | `#8a64ff` | **Dekoratif saja**: dot indikator, ikon, teks gradient, glow tipis. Bukan untuk fill solid tombol besar. |
 | `--gradient-accent` | ungu → biru | Gradient text (nama, angka stat), border-glow saat hover. Bukan untuk background tombol utama. |
 | `--text-white` / `--text-light` / `--text-muted` / `--text-dim` | — | Hierarki teks: judul → body → caption → sangat sekunder |
-| `--surface-glass` / `--surface-card` | putih transparan tipis | Background kartu glass |
+| `--surface-glass` / `--surface-card` | putih transparan tipis | Background kartu glass. **Harus netral** (putih transparan), jangan biru tua/navy/ungu: keputusan eksplisit pemilik proyek. |
 | `--surface-card-border` | putih transparan tipis | Border kartu, jadi lebih terang saat hover (`--surface-card-border-hover`) |
 
 ### Aturan tombol (CTA)
@@ -39,9 +39,14 @@ Semua warna didefinisikan sebagai CSS variable di `src/index.css` (`:root`). Jan
 
 - Section padding: `120px 0` desktop, `80px 0` mobile — jangan section-to-section langsung tempel.
 - Radius: `12px` (chip kecil) → `18px` → `24px` (kartu) → `32px` (kartu besar/hero elemen) → full pill untuk badge/tombol.
-- Gap antar kartu grid: `20–24px`. Konsisten di seluruh section (about card, bento grid, project card).
+- Gap antar kartu grid: `20–24px`. Konsisten di seluruh section (about card, fase bulan, project card).
 
 ## 5. Glassmorphism — cara pakai yang benar
+
+> **Performa didahulukan:** `backdrop-filter` hanya boleh di navbar (maks. 8px) dan menu HP. Latar bintangnya selalu
+> bergerak, jadi blur di atasnya dihitung ulang tiap frame. Kartu besar memakai `--surface-solid` tanpa blur; aturan
+> blur di bawah ini tidak berlaku untuk kartu. Scene 3D wajib memakai `createLoop` & `MAX_PIXEL_RATIO` dari
+> `src/three/shared.js` supaya berhenti saat tidak terlihat.
 
 Supaya efek glass terlihat "clean" bukan berantakan:
 
@@ -58,6 +63,36 @@ Supaya efek glass terlihat "clean" bukan berantakan:
 
 - Animasi scroll-reveal (`fade-in`, `fade-in-left`, dst) sudah dipakai di hampir semua section — **jangan tambah jenis animasi baru** tanpa alasan kuat, karena makin banyak jenis gerakan berbeda dalam satu scroll, makin ramai/tidak "clean".
   - **Pengecualian yang sudah disetujui:** marquee di bawah hero (lihat §A.4c). Diminta langsung oleh pemilik proyek. Jangan dihapus dengan alasan aturan ini.
+  - **Pengecualian yang sudah disetujui:** planet partikel 3D + roket mengorbit di Hero (`src/three/planetScene.js`,
+    three.js). Diminta langsung oleh pemilik proyek supaya portofolio tidak kaku. Warnanya tetap monokrom; satu-satunya
+    aksen oranye adalah roket. Three.js **harus** tetap di-`import()` terpisah (lihat
+    `HeroPlanet.jsx`) dan loop-nya harus berhenti saat Hero tidak terlihat.
+  - **Pengecualian yang sudah disetujui:** proyek ditampilkan di laptop 3D dengan ikon aplikasi yang melayang dan terbang
+    masuk ke layarnya (`ProjectShowcase.jsx` + `src/three/laptopScene.js`). Diminta langsung oleh pemilik proyek. Isi
+    `screen` di `Projects.jsx` untuk mengganti logo di layar dengan tangkapan layar aplikasi. Tempat ikon ada di
+    `WIDE` & `TALL` (6 buah); tambah titik kalau proyeknya bertambah. Kartu (`ProjectCard.jsx`, miring mengikuti
+    mouse) sekarang hanya cadangan kalau 3D tidak tersedia.
+  - **Pengecualian yang sudah disetujui:** foto About Me berupa lanyard/ID badge 3D dari React Bits
+    (`src/components/Lanyard/`). Diminta langsung oleh pemilik proyek. Isi kartunya (foto, nama, teks) diubah di
+    `badgeImages.js`. Talinya sengaja keluar dari balik marquee, jadi `z-index` marquee harus di atas section About.
+  - **Pengecualian yang sudah disetujui:** skill di About Me berupa rasi bintang 3D (`SkillConstellation.jsx` +
+    `src/three/constellationScene.js`). Diminta langsung oleh pemilik proyek. Tujuh bintangnya membentuk huruf R dan
+    digambar oleh astronot (`src/three/astronaut.js`). Kalau jumlah skill berubah, titik `STARS` dan
+    garis `EDGES` harus ikut diubah. Oranye hanya untuk aksen astronot, jejaknya, dan bintang yang disorot.
+  - **Pengecualian yang sudah disetujui:** teks About Me tampil satu kalimat bergantian, katanya beterbangan lalu
+    menyatu (`AboutStory.jsx`). Diminta langsung oleh pemilik proyek supaya teks panjangnya menarik. Isi teks diubah di
+    array `story`; kata di antara tanda `*` ditonjolkan.
+  - **Pengecualian yang sudah disetujui:** biodata About Me berupa peta titik 3D Tenggarong–Bandung dengan pesawat
+    kertas yang terbang di antaranya (`ProfileJourney.jsx` + `src/three/journeyScene.js`). Diminta langsung oleh pemilik proyek.
+    Riwayat pendidikan diubah di `stops`; urutannya harus sama dengan `CITIES` di scene.
+  - **Pengecualian yang sudah disetujui:** pekerjaan di Experience ditemani partikel 3D yang berubah bentuk mengikuti
+    pekerjaan yang dibaca (`ExperienceMorph.jsx` + `src/three/morphScene.js`): petir, topi wisuda, database. Kalau
+    pekerjaan bertambah, bentuknya juga ditambah di `SHAPES`. Pemilik proyek **menolak** versi satelit/stasiun.
+    Organisasinya berupa fase bulan (`MoonPhases.jsx`, SVG biasa), urut waktu; yang masih berjalan (`live`) jadi
+    purnama, dan animasinya berulang tiap 5 detik selama terlihat. Diminta langsung oleh pemilik proyek.
+  - **Roket hanya untuk Hero.** Pemilik proyek meminta tiap bagian punya objek 3D yang berbeda; jangan pakai roket lagi
+    di section lain. Kursor roket sudah dihapus atas permintaan pemilik proyek karena terasa berat; pakai kursor bawaan.
+- Data diri & skill di About Me sengaja **tanpa kotak glass** (cukup garis tipis): kotak bertumpuk terasa generik.
 - Durasi transisi standar sudah ada: `--transition-smooth` (0.4s) dan `--transition-bounce` (0.5s, untuk elemen interaktif seperti tombol). Pakai salah satu dari ini, jangan bikin timing custom baru per komponen.
 
 ## 8. Checklist sebelum menambah komponen baru
@@ -201,8 +236,9 @@ Ini pernah salah sekali, jadi dicatat. Awalnya field diberi `background: var(--s
 kebiruan. Penyebabnya bukan nilai alpha-nya, tapi **apa yang ada di belakangnya**:
 
 - `.navbar__pill` → putih 6% menumpuk di atas `--space-void` (hitam) ⇒ hasilnya **abu netral**.
-- field form → putih 6% menumpuk di atas `.contact-form` yang `--surface-card: rgba(15,15,30,.6)`
-  ⇒ hasilnya **abu bernuansa navy**.
+- field form → putih 6% menumpuk di atas `.contact-form` yang waktu itu `--surface-card: rgba(15,15,30,.6)`
+  ⇒ hasilnya **abu bernuansa navy**. (Sekarang `--surface-card` sudah netral, putih 6%. Aturan di bawah
+  tetap berlaku supaya field lebih gelap dari kartunya.)
 
 Solusinya: `--surface-field` memaksa komposit ulang di atas void, bukan di atas kartu:
 
