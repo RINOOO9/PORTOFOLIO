@@ -50,8 +50,14 @@ const Contact = () => {
     }
 
     if (!WEB3FORMS_KEY) {
-      setStatus('error')
-      setFeedback('Form is not configured yet. Please email me directly at ' + EMAIL + '.')
+      // Tanpa kunci: buka aplikasi email pengunjung dengan isi form yang sudah terisi
+      const body = `${form.message}\n\n${form.name}\n${form.email}`
+      window.open(
+        `mailto:${EMAIL}?subject=${encodeURIComponent(form.subject)}&body=${encodeURIComponent(body)}`,
+        '_self'
+      )
+      setStatus('idle')
+      setFeedback(`Your email app should open with this message ready to send. If it doesn't, write to ${EMAIL}.`)
       return
     }
 
